@@ -1,0 +1,33 @@
+name: Sync Homebrew recipes
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-recipes
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Fetch and check the release recipes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/sync-recipes.sh
+      - name: Publish changed recipes
+        run: |
+          git add Formula Casks
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Sync Homebrew release recipes'
+          git push
